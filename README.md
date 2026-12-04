@@ -1,8 +1,8 @@
-# Registre des décisions pour Claude
+# Registre des décisions pour Claude, ChatGPT et Codex
 
-Deux skills Claude pour tenir, sur n'importe quel projet, un **registre des décisions daté et bi-temporel** dans Google Drive, et en tirer un **graphe de connaissances en HTML autonome** que n'importe qui peut ouvrir sans Claude, sans compte et sans connexion.
+Deux skills partagées pour tenir, sur n'importe quel projet, un **registre des décisions daté et bi-temporel** dans Google Drive, et en tirer un **graphe de connaissances en HTML autonome** que n'importe qui peut ouvrir sans Claude, sans compte et sans connexion.
 
-[![Licence MIT](https://img.shields.io/badge/licence-MIT-black)](LICENSE) ![Version](https://img.shields.io/badge/version-1.2.0-2453d4) ![Hors ligne](https://img.shields.io/badge/page-100%25%20hors%20ligne-1d7a52)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-black)](LICENSE) ![Version](https://img.shields.io/badge/version-1.3.1-2453d4) ![Hors ligne](https://img.shields.io/badge/page-100%25%20hors%20ligne-1d7a52)
 
 ![Aperçu de la page générée : note de synthèse, compteurs, journal des changements et graphe](docs/apercu-bureau.jpg)
 
@@ -61,6 +61,19 @@ Un seul fichier d'environ 500 Ko, généré par [`build_graph.py`](skills/graphe
 
 ## Installation
 
+La version 1.3.1 fournit les mêmes deux skills et le même générateur aux trois environnements. Claude conserve ses commandes existantes. ChatGPT et Codex utilisent le paquet portable construit depuis ce dépôt. Les connecteurs Google Drive/Sheets et la mémoire partagée se connectent séparément selon les capacités du compte.
+
+**ChatGPT et Codex** — construire le paquet privé depuis un checkout de la version voulue.
+
+```bash
+python3 scripts/package_plugin.py --output /tmp/registre-decisions-1.3.1.zip
+```
+
+Installer ce paquet par le mécanisme privé de plugins disponible dans le compte, puis vérifier la présence des deux skills. Tester la lecture, une écriture fictive suivie d’une relecture et la génération dans chaque environnement cible. La création du plugin et son utilisation effective sont deux vérifications distinctes. Les accès Drive/Sheets et Mémoire existants sont des prérequis, leur authentification reste gérée par leurs connecteurs. Le paquet ne déploie aucun serveur.
+
+La [recette multiplateforme](docs/recette-multiplateforme.md) décrit les tests et les preuves attendues. Chaque installation conserve sa version jusqu’à sa mise à jour explicite. Pour démarrer « reprends le projet X », maintenir dans l’index Mémoire le lien de son registre et de son dossier Drive.
+
+
 **Claude Code** (plugin) :
 
 ```
@@ -70,7 +83,7 @@ Un seul fichier d'environ 500 Ko, généré par [`build_graph.py`](skills/graphe
 
 Les skills s'appellent alors `/registre-decisions:graphe-decisions-projet` et `/registre-decisions:consigner-decision`.
 
-**Application Claude** (claude.ai, bureau, mobile) : compressez chaque dossier de `skills/` en .zip, avec `SKILL.md` à sa racine, puis importez-le dans les réglages de skills de Claude. Sans le dossier `scripts/`, la skill télécharge le générateur, figé par son commit, et vérifie ses empreintes SHA-256 avant de l'exécuter.
+**Application Claude** (claude.ai, bureau, mobile) : compressez chaque dossier de `skills/` en .zip, avec `SKILL.md` à sa racine, puis importez-le dans les réglages de skills de Claude. Importer chaque dossier complet avec ses références. La skill `graphe-decisions-projet` requiert tout son dossier `scripts/`, y compris les bibliothèques et polices embarquées. Le générateur vérifie leurs empreintes SHA-256 avant de produire la page.
 
 **Prérequis** : les connecteurs Google Drive et Google Sheets ; Python 3.9 ou plus récent pour le générateur, sans dépendance externe.
 

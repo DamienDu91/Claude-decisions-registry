@@ -1,0 +1,39 @@
+{
+  "name": "registre-decisions",
+  "version": "1.3.1",
+  "description": "Registre de décisions partagé entre Claude, ChatGPT et Codex, preuves datées, graphe HTML autonome et dossier de reprise dans Google Drive.",
+  "author": {
+    "name": "Damien Duguet",
+    "url": "https://github.com/DamienDu91"
+  },
+  "homepage": "https://github.com/DamienDu91/claude-decisions-registry",
+  "repository": "https://github.com/DamienDu91/claude-decisions-registry",
+  "license": "MIT",
+  "keywords": [
+    "decision-log",
+    "knowledge-graph",
+    "handover",
+    "bitemporal",
+    "google-drive",
+    "skills"
+  ],
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Registre des décisions",
+        "shortDescription": "Décisions et reprise de projet",
+        "longDescription": "Registre de décisions partagé entre Claude, ChatGPT et Codex, preuves datées, graphe HTML autonome et dossier de reprise dans Google Drive.",
+        "developerName": "Damien Duguet",
+        "category": "Productivity",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png",
+        "defaultPrompt": [
+          "Reprends le projet à partir de sa mémoire partagée et de son registre.",
+          "Consigne cette décision dans le registre du projet.",
+          "Mets à jour le graphe et le dossier de reprise du projet."
+        ]
+      }
+    }
+  }
+}

@@ -78,8 +78,15 @@ async def main():
                 res["mobile_debordement"] = await pg.evaluate("document.documentElement.scrollWidth > window.innerWidth")
             await ctx.close()
         await b.close()
+    expected = {
+        "vrai_2026-10-19": {"L04": True, "L05": False, "D02": True, "D03": False},
+        "vrai_2026-10-21": {"L04": False, "L05": True, "D02": False, "D03": True},
+        "connu_2026-10-21": {"L04": True, "L05": False, "D02": True, "D03": False},
+        "connu_2026-10-23": {"L04": False, "L05": True, "D02": False, "D03": True},
+    }
+    res["historique_conforme"] = res["cas"] == expected
     print(json.dumps(res, ensure_ascii=False, indent=1))
-    ok = not res["erreurs_js"] and not res["requetes_externes"] and res["interactions"].get("glisser_deplace")
+    ok = res["historique_conforme"] and not res["erreurs_js"] and not res["requetes_externes"] and res["interactions"].get("glisser_deplace")
     sys.exit(0 if ok else 1)
 
 asyncio.run(main())
