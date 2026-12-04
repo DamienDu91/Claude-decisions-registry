@@ -23,7 +23,7 @@ JSON sur la sortie standard, avec les alertes d'intégrité (sans bloquer).
 """
 import argparse, base64, datetime, hashlib, html, json, os, re, sys, unicodedata
 
-VERSION = "1.2.0"
+VERSION = "1.3.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 D3_PATH = os.path.join(HERE, "vendor", "d3.min.js")
 
@@ -71,7 +71,7 @@ def table(rows):
         d = {}
         for i, k in enumerate(keys):
             if k and k not in d:
-                d[k] = str(r[i]).strip()
+                d[k] = "" if r[i] is None else str(r[i]).strip()
         if any(d.values()):
             out.append(d)
     return out
@@ -151,9 +151,10 @@ def diff(cur, prev):
             if o is None:
                 out["items"].append({"type": "nouveau", "onglet": label, "id": r.get("id"), "texte": txt,
                                      "statut": r.get("statut", "")})
-            elif o.get("statut") != r.get("statut") or o.get("invalid_at") != r.get("invalid_at"):
+            elif any(o.get(k, "") != r.get(k, "") for k in o.keys() | r.keys()):
                 out["items"].append({"type": "modifie", "onglet": label, "id": r.get("id"), "texte": txt,
-                                     "avant": o.get("statut", ""), "statut": r.get("statut", "")})
+                                     "avant": o.get("statut", ""), "statut": r.get("statut", ""),
+                                     "champs": sorted(k for k in o.keys() | r.keys() if o.get(k, "") != r.get(k, ""))})
     return out
 
 def handover(D):
@@ -169,7 +170,13 @@ def handover(D):
         L += ["## Programme", "", m["objectif"], ""]
     if D.get("diff") and D["diff"]["items"]:
         L += ["## Ce qui a changé depuis le " + D["diff"]["precedent"], ""]
-        L += [f"- {i['onglet']} {i['id']} ({i['type']}) : {i['texte']} — {i.get('avant', '') + ' → ' if i.get('avant') else ''}{i['statut']}" for i in D["diff"]["items"]]
+        for item in D["diff"]["items"]:
+            status = item.get("avant", "") + " → " if item.get("avant") else ""
+            status += item["statut"]
+            change = f"- {item['onglet']} {item['id']} ({item['type']}) : {item['texte']} — {status}"
+            if item.get("champs"):
+                change += " (champs modifiés : " + ", ".join(item["champs"]) + ")"
+            L.append(change)
         L.append("")
     blk = [e for e in D["entites"] if slug(e.get("bloquant", "")) in ("oui", "yes", "true", "1")]
     L += ["## Ce qui bloque", ""] + ([f"- {e['id']} {e.get('libelle', '')} : {e.get('fiche', '')}" for e in blk] or ["- Rien n'est marqué bloquant."]) + [""]

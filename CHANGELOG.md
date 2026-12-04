@@ -2,6 +2,23 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.3.1] - 2026-12-04
+
+### Corrigé
+- Cellules vides renvoyées `null` par les connecteurs normalisées en chaînes vides, avec test de régression.
+- Instructions d’import Claude alignées avec les ressources embarquées complètes.
+
+## [1.3.0] - 2026-12-04
+
+### Ajouté
+- Manifeste portable OpenAI, paquet privé reproductible avec les deux skills et leurs ressources.
+- Références d’adaptation Claude, ChatGPT Work et Codex, reprise via mémoire partagée et recette de passage de relais.
+- Procédure de rejeu et relecture après écriture ou timeout, avec limites explicites en cas d’écritures concurrentes.
+
+### Corrigé
+- Diff sur toute modification de ligne, dont `expired_at`, preuve et échéance, avec liste des champs modifiés.
+- Tests navigateur désormais bloquants sur les quatre états historiques attendus.
+
 ## [1.2.0] - 2026-11-22
 
 ### Ajouté

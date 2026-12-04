@@ -31,6 +31,10 @@ class Headers(unittest.TestCase):
         self.assertEqual(bg.header_key("consigné le (recorded_at)"), "recorded_at")
         self.assertEqual(bg.header_key("clos le"), "expired_at")
 
+    def test_connector_null_cells_are_empty(self):
+        rows = [["id", "invalid_at", "expired_at", "remplacé par"], ["D1", None, None, None]]
+        self.assertEqual(bg.table(rows), [{"id": "D1", "invalid_at": "", "expired_at": "", "remplace_par": ""}])
+
     def test_two_source_columns(self):
         self.assertEqual(bg.header_key("source (Exxx)"), "source")
         self.assertEqual(bg.header_key("source (repère)"), "repere")
@@ -73,6 +77,32 @@ class Checks(unittest.TestCase):
         self.assertIn("format AAAA-MM-JJ", w)
 
 
+class Diff(unittest.TestCase):
+    def registry(self, **fields):
+        registry = {name: [] for name in ("decisions", "faits", "contradictions", "actions", "entites", "liens")}
+        registry["decisions"] = [{"id": "D1", "statut": "remplacé", "enonce": "Périmètre", **fields}]
+        return registry
+
+    def test_expired_at_only_is_reported(self):
+        previous = self.registry(expired_at="")
+        current = self.registry(expired_at="2026-12-04")
+        items = bg.diff(current, previous)["items"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["id"], "D1")
+        self.assertEqual(items[0]["champs"], ["expired_at"])
+
+    def test_proof_correction_and_action_deadline_are_reported(self):
+        previous = self.registry(preuve="source ancienne")
+        current = self.registry(preuve="source corrigée")
+        self.assertEqual(bg.diff(current, previous)["items"][0]["champs"], ["preuve"])
+        previous["actions"] = [{"id": "A1", "echeance": "2026-12-04"}]
+        current["actions"] = [{"id": "A1", "echeance": "2026-12-05"}]
+        self.assertEqual(bg.diff(current, previous)["items"][1]["champs"], ["echeance"])
+
+    def test_missing_optional_empty_field_is_compatible(self):
+        self.assertEqual(bg.diff(self.registry(expired_at=""), self.registry())["items"], [])
+
+
 class Build(unittest.TestCase):
     def test_example_has_no_alert_and_a_diff(self):
         out, summary = run(EXAMPLE, "--precedent", PREVIOUS)
@@ -81,6 +111,19 @@ class Build(unittest.TestCase):
         ids = {i["id"] for i in data["diff"]["items"]}
         self.assertIn("D06", ids)
         self.assertTrue(os.path.getsize(os.path.join(out, "handover.md")) > 500)
+
+    def test_generation_replay_adds_no_rows_or_changes(self):
+        first, _ = run(EXAMPLE)
+        snapshot = os.path.join(first, "graphe.json")
+        second, _ = run(EXAMPLE, "--precedent", snapshot)
+        with open(snapshot, encoding="utf-8") as source:
+            before = json.load(source)
+        with open(os.path.join(second, "graphe.json"), encoding="utf-8") as source:
+            after = json.load(source)
+        self.assertEqual(after["diff"]["items"], [])
+        for name in ("decisions", "faits", "actions", "liens", "entites"):
+            self.assertEqual(after[name], before[name])
+
 
     def test_page_is_self_contained(self):
         out, _ = run(EXAMPLE)

@@ -21,4 +21,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install playwright && python -m playwright install --with-deps chromium
-      - run: python tests/browser_check.py examples/graphe-exemple.html captures
+      - run: python skills/graphe-decisions-projet/scripts/build_graph.py examples/registre-exemple.json /tmp/registre-recette --precedent examples/snapshot-precedent.json --date 2026-11-26
+      - run: python tests/browser_check.py /tmp/registre-recette/graphe.html captures

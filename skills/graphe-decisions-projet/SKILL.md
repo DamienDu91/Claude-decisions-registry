@@ -1,6 +1,6 @@
 ---
 name: "graphe-decisions-projet"
-description: "Graphe de connaissances (page HTML autonome lisible sans Claude), handover et registre des décisions daté et historisé de n'importe quel projet (dossier Drive ou sujet sur plusieurs chats), tenus dans un Google Drive dédié."
+description: "Graphe de connaissances (page HTML autonome hors ligne), handover et registre des décisions daté et historisé de n'importe quel projet (dossier Drive ou sujet sur plusieurs chats), tenus dans un Google Drive dédié."
 ---
 
 # Graphe de décisions et de connaissances d'un projet
@@ -33,7 +33,9 @@ Ce qui prouve que le travail est juste vient de l'extérieur : une décision con
 
 ## Outils
 
-Les noms d'outils changent selon le compte. Raisonner en fonctions et utiliser ce qui est disponible : recherche dans les conversations passées (par mots-clés, par période, lecture à un endroit précis) ; connecteur Google Drive et Google Sheets (chercher, lire, créer, mettre à jour) ; mémoire de Claude et mémoire partagée si elle existe ; messagerie uniquement en requêtes ciblées ; outil Artifact (guide des pages, publication, déclaration de capacités) ; shell avec Python, Node et un Chrome headless pour vérifier. Si un outil manque, le dire en une ligne et continuer.
+Lire [les adaptations par environnement](references/environnements.md) avant les appels d’outils.
+
+Les noms d'outils changent selon le compte. Raisonner en fonctions et utiliser ce qui est disponible : recherche dans les conversations passées (par mots-clés, par période, lecture à un endroit précis) ; connecteur Google Drive et Google Sheets (chercher, lire, créer, mettre à jour) ; mémoire de Claude et mémoire partagée si elle existe ; messagerie uniquement en requêtes ciblées ; outil Artifact (guide des pages, publication, déclaration de capacités) ; shell avec Python, Node et un Chrome headless pour vérifier. Si un outil manque, préciser la capacité bloquée et poursuivre les opérations indépendantes. Les conversations de l’autre assistant nécessitent un export ou une source partagée accessible.
 
 ## Confidentialité
 
@@ -110,6 +112,9 @@ Règles d'écriture :
 
 ### 0. Cadrage
 
+Pour « reprends le projet X », consulter d’abord l’index de la mémoire partagée, chercher X et ses alias, lire la note du projet puis ouvrir le registre indiqué et son dernier snapshot. Lire « 00 Commencer ici » et le handover, contrôler leur fraîcheur contre le registre. Rendre les décisions applicables, leurs preuves, les actions ouvertes et les limites d’accès. En présence de plusieurs correspondances plausibles, demander laquelle utiliser avant toute écriture.
+
+
 Chercher d'abord un projet existant (« 00 Commencer ici », « Registre », « graphe- »). S'il existe, lire la configuration et le dernier snapshot : c'est une mise à jour. Sinon, remplir la configuration ; une seule question si une information indispensable manque (périmètre, Drive cible, confidentialité).
 
 ### 1. Collecte
@@ -157,28 +162,25 @@ Comparer au snapshot précédent, par identifiant et sur le temps du registre (`
 
 ### 6. Écriture dans le Drive
 
+Appliquer la [procédure commune d’écriture et de rejeu](references/ecriture.md). Relire les lignes modifiées avant d’annoncer leur consignation. Les PR, commits, rapports de tests et livrables techniques sont des preuves d’exécution à rattacher aux Actions et aux Sources. Une validation métier reçoit sa propre preuve et son décideur.
+
+
 Mettre à jour le registre (règles ci-dessus), l'onglet Config (`constat` en particulier), « 00 Commencer ici » (point de reprise, date du snapshot), produire et déposer dans 05 la page, le .json et le .md datés (étape 7), ajouter la ligne Snapshots. Pour chaque décision `à trancher` importante, proposer une page de décision d'une page dans 03 : la question, les positions côte à côte avec leurs sources, ce que chaque option implique, qui décide, pour quand.
 
 ### 7. Graphe HTML autonome, handover et .json
 
 La page, le handover et le .json sont produits par le générateur `build_graph.py`, jamais écrits à la main. La page est un fichier HTML unique (environ 500 Ko) qui s'ouvre hors ligne dans n'importe quel navigateur, sans Claude, sans compte et sans artifact : d3, polices et données y sont intégrés, elle ne charge rien et n'envoie rien (politique de sécurité de contenu stricte).
 
-1. **Obtenir le générateur.** Si `scripts/build_graph.py` existe à côté de ce fichier (installation par plugin ou dépôt cloné), l'utiliser. Sinon, télécharger la version 1.2.0, figée par son commit :
-   ```
-   mkdir -p /tmp/gdp && curl -sSL https://codeload.github.com/DamienDu91/Claude-decisions-registry/tar.gz/31c5c5f986ef3735099527c2198004907524f667 | tar xz -C /tmp/gdp --strip-components=4 --wildcards '*/skills/graphe-decisions-projet/scripts'
-   ```
-   Vérifier les empreintes avec `sha256sum` ; le script vérifie lui-même d3 et les polices (`vendor/SHA256SUMS`). En cas d'écart ou d'échec du téléchargement, s'arrêter et le dire : ne jamais réécrire le générateur de mémoire.
-   - `build_graph.py` : `e50504aa96d06b01d9ddebc7dcdf2ea5de21ac38065fae1b39292e955b4b1ba3`
-   - `graphe_template.html` : `4633075886c41d41ccad4a3a5d5fda069b9d680b07a2a3a8efff26860036aa94`
-2. **Exporter le registre** : lire chaque onglet avec Google Sheets `get_values` (plage `'<onglet>'!A1:Z`) et écrire `registre.json` au format `{"Onglet": [[en-têtes], [ligne], ...]}`, exactement comme renvoyé. Onglets et en-têtes sont reconnus sans tenir compte des accents ni de la casse ; « date d'effet (valid_at) » et « valid_at » sont équivalents.
+1. **Obtenir le générateur.** Utiliser `scripts/build_graph.py` et toutes les ressources de `scripts/` livrées avec cette skill. Le paquet 1.3.1 embarque le générateur 1.3.1. Pour une installation Claude autonome, importer le dossier complet de la skill. Si les fichiers ne sont pas montés dans l’environnement, récupérer le paquet ou le checkout de la même version depuis le dépôt et vérifier sa provenance. Si cet accès échoue, signaler la génération bloquée et conserver l’export du registre. Le script vérifie les empreintes des bibliothèques et polices avec `vendor/SHA256SUMS` avant de produire la page.
+2. **Exporter le registre** : lire chaque onglet avec l’action Sheets de lecture de plages disponible (plage `'<onglet>'!A1:Z`) et écrire `registre.json` au format `{"Onglet": [[en-têtes], [ligne], ...]}`, exactement comme renvoyé. Onglets et en-têtes sont reconnus sans tenir compte des accents ni de la casse ; « date d'effet (valid_at) » et « valid_at » sont équivalents.
 3. **Générer** : `python3 build_graph.py registre.json sortie/ --precedent graphe-<date précédente>.json`. Le .json du snapshot précédent, téléchargé depuis 05, alimente « Ce qui a changé ». Sorties : `graphe.html`, `graphe.json`, `handover.md`. Chaque alerte d'intégrité imprimée est traitée ou signalée.
-4. **Déposer dans 05.** Le connecteur Drive ne remplace pas le contenu d'un fichier existant : le lien stable est celui du dossier 05, pas celui du fichier.
-   - Renommer la page en cours « Graphe – <Projet> – <sa date>.html » et la déplacer dans 05/Historique (jamais de suppression).
-   - Créer la nouvelle « Graphe – <Projet>.html » : `create_file`, `text/html`, `disableConversionToGoogleType: true`, contenu passé par référence de fichier (`sha256:<empreinte>:<chemin absolu>`) plutôt qu'en base64.
+4. **Déposer dans 05.** Identifier les actions Drive disponibles dans cet environnement. Conserver le lien du dossier 05 comme point d’entrée stable et appliquer la procédure de dépôt de [la référence environnement](references/environnements.md).
+   - Conserver une copie datée de la page courante dans 05/Historique. Selon les capacités vérifiées du connecteur, mettre à jour le fichier courant en conservant son identifiant, ou archiver la version courante puis déposer le nouveau fichier.
+   - Déposer la nouvelle « Graphe – <Projet>.html » comme fichier `text/html`, avec la conversion en document Google désactivée si l’action le permet. Employer le format de transfert attendu par l’outil disponible.
    - Déposer `graphe-AAAA-MM-JJ.json` et `handover-AAAA-MM-JJ.md`.
    - Retélécharger la page et comparer son empreinte à celle du fichier généré.
    Dire au lecteur que Drive n'affiche pas une page HTML : il la télécharge, puis l'ouvre dans son navigateur.
-5. **Artifact, facultatif** : pour une page consultable dans Claude, publier le même `graphe.html` comme `index.html` d'un artifact, après avoir déclaré la capacité `downloads` (la page s'en sert si elle est disponible et copie dans le presse-papiers sinon). Pour une mise à jour, republier le même artifact.
+5. **Aperçu, facultatif** : appliquer la section Aperçu de [la référence environnement](references/environnements.md). Le fichier HTML déposé et le registre restent les livrables de référence.
 
 La page contient, sans rien à réinventer : une note de synthèse (constat, compteurs cliquables, ce qui a changé, ce qui bloque) ; un graphe de forces interactif (glisser un nœud, survoler pour isoler ses voisins, chercher, filtrer par statut et par niveau de preuve) avec un panneau de détail et une frise temporelle à deux couloirs, « vrai » et « connu », dont le curseur se déplace à la souris, au doigt ou au clavier ; le registre des décisions ; les contradictions côte à côte ; ce qui est à revoir ; l'intégrité et la couverture ; les sources. Modes clair et sombre, mobile, impression, navigation au clavier.
 
@@ -218,6 +220,8 @@ Sur demande, créer une tâche planifiée par projet, à la cadence de l'onglet 
 Courte : d'abord ce qui a changé, puis les 3 ou 4 constats qui demandent une action (blocages, contradictions, échéances, périmé), ce que cette version corrige, l'angle mort principal, le rappel mesuré sur l'étalon s'il existe, et une seule prochaine étape. Pas de récapitulatif des étapes.
 
 ## Historique des versions
+
+- v1.3 (2026-12-04) : procédures communes Claude, ChatGPT et Codex, reprise par mémoire partagée, vérification des écritures et rejeu prudent.
 
 - v1.2 (2026-11-22) : graphe HTML autonome généré par `build_graph.py` (lisible sans Claude ni artifact, hors ligne, d3 et polices intégrés), dépôt dans le Drive avec historique, mise à jour automatique par tâche planifiée, onglet Config, contrôles d'intégrité faits par le générateur. Code publié sur github.com/DamienDu91/Claude-decisions-registry.
 - v1.1 (2026-11-22) : modèle bi-temporel repris de Graphiti (`valid_at`, `invalid_at`, `recorded_at`, `expired_at`), règles de fin d'effet, migration des anciens registres, curseur « vrai au » / « connu au », contrôles et test bi-temporels.
